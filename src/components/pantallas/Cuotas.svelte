@@ -4,6 +4,7 @@
   import { formatearMes, mesActual, mesDe } from '../../lib/fechas.js'
   import { formatearMoneda } from '../../lib/formato.js'
   import Aviso from '../ui/Aviso.svelte'
+  import EtiquetaCategoria from '../ui/EtiquetaCategoria.svelte'
   import SelectorCategoria from '../ui/SelectorCategoria.svelte'
   import Tarjeta from '../ui/Tarjeta.svelte'
 
@@ -48,7 +49,7 @@
   }
 
   async function eliminar(id) {
-    if (!confirm('¿Seguro que querés eliminar esta cuota? Se quita de todos los meses.')) return
+    if (!confirm('¿Seguro que querés eliminar esta cuota? Desde este mes ya no se cuenta, pero los meses anteriores se mantienen en tu historial.')) return
 
     errorAccion = ''
     try {
@@ -56,6 +57,18 @@
     } catch (errorEliminar) {
       console.error('No se pudo eliminar la cuota:', errorEliminar)
       errorAccion = errorEliminar.message || 'No se pudo eliminar la cuota.'
+    }
+  }
+
+  // Solo para las cuotas sin fin: desactivarla (deja de contarse desde este mes) o volver a activarla.
+  async function alternarPausa(cuota) {
+    errorAccion = ''
+    try {
+      if (cuotas.estaPausada(cuota)) await cuotas.reactivar(cuota.id)
+      else await cuotas.pausar(cuota.id)
+    } catch (errorPausa) {
+      console.error('No se pudo cambiar el estado de la cuota:', errorPausa)
+      errorAccion = errorPausa.message || 'No se pudo cambiar el estado de la cuota.'
     }
   }
 </script>
@@ -150,33 +163,75 @@
   {:else if cuotas.ordenadas.length === 0}
     <p class="ayuda">Todavía no cargaste ninguna cuota ni servicio.</p>
   {:else}
-    <ul class="lista">
-      {#each cuotas.ordenadas as cuota (cuota.id)}
-        <li>
-          <div class="info">
-            <strong>{cuota.descripcion}</strong>
-            <span>{cuota.categoria}</span>
-            <span>Desde {formatearMes(mesDe(cuota.mes_inicio))}</span>
-            <span>
-              {cuota.total_cuotas ? `${cuota.total_cuotas} cuotas` : 'Sin fecha de fin'}
-            </span>
-            {#if numeroEsteMes.has(cuota.id)}
-              <span class="estado">
-                Este mes: cuota {numeroEsteMes.get(cuota.id)}{cuota.total_cuotas
-                  ? ` de ${cuota.total_cuotas}`
-                  : ''}
-              </span>
-            {/if}
-          </div>
-          <div class="derecha">
-            <strong>{formatearMoneda(cuota.monto)}</strong>
-            <button class="boton secundario" type="button" onclick={() => eliminar(cuota.id)}>
-              Eliminar
-            </button>
-          </div>
-        </li>
-      {/each}
-    </ul>
+    <div class="contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Descripción</th>
+            <th scope="col" class="centro">Categoría</th>
+            <th scope="col">Desde</th>
+            <th scope="col" class="numero">Cuotas</th>
+            <th scope="col" class="numero">Este mes</th>
+            <th scope="col" class="numero">Monto</th>
+            <th scope="col"><span class="solo-lectores">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each cuotas.ordenadas as cuota (cuota.id)}
+            <tr class:pausada={cuotas.estaPausada(cuota)}>
+              <td class="nombre"><strong>{cuota.descripcion}</strong></td>
+              <td class="centro"><EtiquetaCategoria categoria={cuota.categoria} /></td>
+              <td>{formatearMes(mesDe(cuota.mes_inicio))}</td>
+              <td class="numero">{cuota.total_cuotas ?? 'Sin fin'}</td>
+              <td class="numero">
+                {#if cuotas.estaPausada(cuota)}
+                  <span class="estado">Desactivada</span>
+                {:else if numeroEsteMes.has(cuota.id)}
+                  <span class="estado">
+                    {numeroEsteMes.get(cuota.id)}{cuota.total_cuotas ? ` de ${cuota.total_cuotas}` : ''}
+                  </span>
+                {:else}
+                  —
+                {/if}
+              </td>
+              <td class="numero"><strong>{formatearMoneda(cuota.monto)}</strong></td>
+              <td class="acciones">
+                <div class="botones">
+                  {#if cuota.total_cuotas === null}
+                    {#if cuotas.estaPausada(cuota)}
+                      <button
+                        type="button"
+                        class="activar"
+                        aria-label={`Activar ${cuota.descripcion}`}
+                        onclick={() => alternarPausa(cuota)}
+                      >
+                        Activar
+                      </button>
+                    {:else}
+                      <button
+                        type="button"
+                        class="pausar"
+                        aria-label={`Desactivar ${cuota.descripcion}`}
+                        onclick={() => alternarPausa(cuota)}
+                      >
+                        Desactivar
+                      </button>
+                    {/if}
+                  {/if}
+                  <button
+                    type="button"
+                    aria-label={`Eliminar ${cuota.descripcion}`}
+                    onclick={() => eliminar(cuota.id)}
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 </Tarjeta>
 
@@ -231,50 +286,101 @@
     gap: 1rem;
   }
 
-  .lista {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .contenedor {
+    overflow-x: auto;
   }
 
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.75rem;
+  .tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .tabla th,
+  .tabla td {
+    padding: 0.7rem 0.6rem;
     border-bottom: 1px solid var(--borde);
+    text-align: left;
+    white-space: nowrap;
   }
 
-  .info {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.9rem;
-    min-width: 0;
-  }
-
-  .info span {
+  .tabla th {
     color: var(--texto-secundario);
-    font-size: 0.84rem;
+    font-size: 0.78rem;
+    font-weight: 650;
   }
 
-  .info .estado {
+  .tabla .centro {
+    text-align: center;
+  }
+
+  .tabla .nombre {
+    min-width: 9rem;
+    white-space: normal;
+  }
+
+  /* Cantidades y montos: siempre a la derecha */
+  .tabla .numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabla .estado {
     color: var(--naranja);
     font-weight: 650;
   }
 
-  .derecha {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  .tabla .acciones {
+    text-align: right;
   }
 
-  .derecha strong {
-    font-variant-numeric: tabular-nums;
+  .botones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+
+  /* Eliminar en rojo, Activar en verde y Desactivar en gris: fondo suave y borde del color;
+     al pasar el mouse se rellenan */
+  .tabla button {
+    --color: var(--error);
+
+    min-height: 2.4rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--color) 45%, transparent);
+    border-radius: 0.45rem;
+    background: color-mix(in srgb, var(--color) 14%, var(--tarjeta));
+    color: var(--color);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tabla button.activar {
+    --color: var(--naranja);
+  }
+
+  .tabla button.pausar {
+    --color: var(--texto-secundario);
+  }
+
+  .tabla button:hover {
+    border-color: var(--color);
+    background: var(--color);
+    color: var(--sobre-acento);
+  }
+
+  /* Cuota desactivada: el texto se apaga para que se note que no cuenta este mes */
+  .tabla tr.pausada td {
+    color: var(--texto-secundario);
+  }
+
+  .solo-lectores {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   @media (max-width: 900px) {
