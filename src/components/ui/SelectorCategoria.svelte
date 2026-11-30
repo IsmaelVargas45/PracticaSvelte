@@ -1,5 +1,5 @@
 <script>
-  import { categorias } from '../../lib/categorias.js'
+  import { categorias, colorCategoria } from '../../lib/categorias.js'
 
   // value es bindable: <SelectorCategoria bind:value={categoria} />
   // name tiene que ser distinto si hay dos selectores en la misma pantalla.
@@ -10,7 +10,7 @@
   <legend>Categoría</legend>
   <div class="chips">
     {#each categorias as opcion (opcion)}
-      <label class="chip">
+      <label class="chip" style:--cat={colorCategoria(opcion)}>
         <input type="radio" {name} value={opcion} bind:group={value} />
         <span>{opcion}</span>
       </label>
@@ -69,15 +69,26 @@
       color 150ms ease;
   }
 
+  /* Punto con el color de la categoría */
+  .chip span::before {
+    content: '';
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: var(--cat);
+  }
+
   .chip span:hover {
-    border-color: var(--naranja);
+    border-color: var(--cat);
     color: var(--texto);
   }
 
   .chip input:checked + span {
-    border-color: var(--naranja);
-    background: var(--naranja);
-    color: #fffdf8;
+    border-color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 22%, var(--campo));
+    color: var(--texto);
   }
 
   .chip input:focus-visible + span {

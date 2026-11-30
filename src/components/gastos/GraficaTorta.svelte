@@ -2,23 +2,13 @@
   // Solo se registran las piezas necesarias: la dona y sus arcos.
   // El tooltip y la leyenda de Chart.js no se usan (se reemplazan por HTML propio).
   import { ArcElement, Chart, DoughnutController } from 'chart.js'
+  import { colorCategoria } from '../../lib/categorias.js'
   import { formatearMoneda } from '../../lib/formato.js'
 
   Chart.register(DoughnutController, ArcElement)
 
   // datos: [{ categoria, total }], por ejemplo porCategoria de Resumen.
   let { datos } = $props()
-
-  const COLORES = [
-    '#266452',
-    '#e0a14f',
-    '#5b84b1',
-    '#c8553d',
-    '#9a86bd',
-    '#8fb58a',
-    '#c2a878',
-    '#9a9a92',
-  ]
 
   const porcentaje = new Intl.NumberFormat('es-AR', {
     style: 'percent',
@@ -47,7 +37,7 @@
         datasets: [
           {
             data: datos.map((dato) => dato.total),
-            backgroundColor: COLORES,
+            backgroundColor: datos.map((dato) => colorCategoria(dato.categoria)),
             borderWidth: 0,
             borderRadius: 6,
             spacing: 3,
@@ -97,7 +87,7 @@
     <ul class="leyenda">
       {#each datos as dato, i (dato.categoria)}
         <li class:atenuado={activa !== null && activa !== i}>
-          <span class="color" style:background={COLORES[i % COLORES.length]} aria-hidden="true"
+          <span class="color" style:background={colorCategoria(dato.categoria)} aria-hidden="true"
           ></span>
           <span class="nombre">{dato.categoria}</span>
           <span class="monto">{formatearMoneda(dato.total)}</span>
@@ -170,7 +160,7 @@
 
   li {
     display: grid;
-    grid-template-columns: auto 1fr auto 3.5rem;
+    grid-template-columns: auto 1fr 7.5rem 3.5rem;
     align-items: center;
     gap: 0.7rem;
     padding: 0.55rem 0.75rem;
@@ -192,6 +182,7 @@
   .monto {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    text-align: right;
   }
 
   .porcentaje {
