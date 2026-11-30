@@ -1,17 +1,22 @@
 <script>
   import { onMount } from 'svelte'
+  import { ahorros } from '../../lib/ahorros.svelte.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
   import { gastos } from '../../lib/gastos.svelte.js'
-  import { presupuesto } from '../../lib/presupuesto.svelte.js'
+  import { ingresos } from '../../lib/ingresos.svelte.js'
+  import { sueldos } from '../../lib/sueldos.svelte.js'
   import { sesion } from '../../lib/sesion.svelte.js'
   import Aviso from '../ui/Aviso.svelte'
+  import BotonTema from '../ui/BotonTema.svelte'
   import Cuotas from './Cuotas.svelte'
+  import Historial from './Historial.svelte'
   import Movimientos from './Movimientos.svelte'
   import Resumen from './Resumen.svelte'
 
   const pantallas = [
     { id: 'resumen', etiqueta: 'Resumen' },
     { id: 'movimientos', etiqueta: 'Movimientos' },
+    { id: 'historial', etiqueta: 'Historial' },
     { id: 'cuotas', etiqueta: 'Cuotas' },
   ]
 
@@ -25,12 +30,16 @@
   onMount(() => {// (este componente se desmonta cuando se cierra la sesión).
     void gastos.cargar()
     void cuotas.cargar()
-    void presupuesto.cargar()
+    void ingresos.cargar()
+    void ahorros.cargar()
+    void sueldos.cargar()
 
     return () => {
       gastos.vaciar()
       cuotas.vaciar()
-      presupuesto.vaciar()
+      ingresos.vaciar()
+      ahorros.vaciar()
+      sueldos.vaciar()
     }
   })
 
@@ -61,6 +70,7 @@
 
     <div class="cuenta">
       <span class="avatar" aria-hidden="true">{inicial}</span>
+      <BotonTema />
       <button class="salir" type="button" onclick={salir}>Cerrar sesión</button>
     </div>
   </header>
@@ -86,7 +96,9 @@
     {#if actual === 'resumen'}
       <Resumen />
     {:else if actual === 'movimientos'}
-      <Movimientos />
+      <Movimientos onVerHistorial={() => (actual = 'historial')} />
+    {:else if actual === 'historial'}
+      <Historial />
     {:else}
       <Cuotas />
     {/if}
@@ -150,7 +162,7 @@
     place-items: center;
     border-radius: 50%;
     background: var(--naranja);
-    color: #fffdf8;
+    color: var(--sobre-acento);
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.1rem;
     font-weight: 700;
@@ -202,11 +214,23 @@
 
   .pestanas button.activa {
     background: var(--texto);
-    color: #fffdf8;
+    color: var(--fondo);
   }
 
   main {
     display: grid;
     gap: 1rem;
+  }
+
+  /* Con cuatro pestañas, en pantallas angostas se achican para que entren */
+  @media (max-width: 520px) {
+    .pestanas {
+      gap: 0.2rem;
+    }
+
+    .pestanas button {
+      padding: 0.5rem 0.2rem;
+      font-size: 0.8rem;
+    }
   }
 </style>
