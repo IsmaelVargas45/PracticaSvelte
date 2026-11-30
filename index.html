@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mi-app</title>
+    <title>Gestor de gastos</title>
+    <script>
+      // Se aplica el tema antes de dibujar la página para que no parpadee en blanco.
+      try {
+        var tema = localStorage.getItem('tema')
+        if (tema !== 'claro' && tema !== 'oscuro') {
+          tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'
+        }
+        document.documentElement.dataset.tema = tema
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

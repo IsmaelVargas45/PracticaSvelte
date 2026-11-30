@@ -10,7 +10,26 @@
   --texto-secundario: #6f6a5e;
   --naranja: #266452; /* color de acento (el nombre viene del proyecto original) */
   --naranja-claro: #348266;
+  --sobre-acento: #fffdf8; /* texto que va encima del color de acento */
   --error: #b3402f;
+  --sombra: rgb(60 48 30 / 8%);
+}
+
+/* Modo oscuro: lo activa tema.svelte.js poniendo data-tema="oscuro" en <html> */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --fondo: #151512;
+  --tarjeta: #1f1e1a;
+  --campo: #292721;
+  --borde: #3a3830;
+  --texto: #eeeadf;
+  --texto-secundario: #a8a295;
+  --naranja: #5fc29d;
+  --naranja-claro: #7dd3b2;
+  --sobre-acento: #0f2a21;
+  --error: #ee7a68;
+  --sombra: rgb(0 0 0 / 40%);
 }
 
 *,
@@ -56,6 +75,12 @@ select {
   color: var(--texto);
 }
 
+/* Los campos numéricos van alineados a la derecha, como los montos en las tablas */
+input[type='number'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 :focus-visible {
   outline: 2px solid var(--naranja-claro);
   outline-offset: 2px;
@@ -68,7 +93,7 @@ select {
   border: 1px solid transparent;
   border-radius: 0.55rem;
   background: var(--naranja);
-  color: #fffdf8;
+  color: var(--sobre-acento);
   font-weight: 700;
   cursor: pointer;
 }

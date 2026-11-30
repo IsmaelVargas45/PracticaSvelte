@@ -1,5 +1,6 @@
 <script>
   import { supabase } from '../../lib/supabase.js'
+  import BotonTema from '../ui/BotonTema.svelte'
 
   let modo = $state('ingresar')
   let nombre = $state('')
@@ -47,6 +48,8 @@
 </script>
 
 <main class="acceso">
+  <div class="tema-flotante"><BotonTema /></div>
+
   <section class="tarjeta-acceso" aria-labelledby="titulo-acceso">
     <p class="sobretitulo">TUS GASTOS, SOLO TUYOS</p>
     <h1 id="titulo-acceso">
@@ -134,13 +137,19 @@
     padding: 1.25rem;
   }
 
+  .tema-flotante {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+  }
+
   .tarjeta-acceso {
     width: min(100%, 27rem);
     padding: clamp(1.5rem, 6vw, 2.5rem);
     border: 1px solid var(--borde);
     border-radius: 1rem;
     background: var(--tarjeta);
-    box-shadow: 0 1rem 3rem rgb(60 48 30 / 8%);
+    box-shadow: 0 1rem 3rem var(--sombra);
   }
 
   .sobretitulo {
@@ -205,7 +214,7 @@
     border: 0;
     border-radius: 0.55rem;
     background: var(--naranja);
-    color: #fffdf8;
+    color: var(--sobre-acento);
     font-weight: 700;
     cursor: pointer;
   }
