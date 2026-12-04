@@ -56,9 +56,9 @@
     align-items: center;
     min-height: 2.4rem;
     padding: 0.4rem 0.95rem;
-    border: 1px solid var(--borde);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--campo);
+    background: color-mix(in srgb, var(--cat) 16%, var(--campo));
     color: var(--texto-secundario);
     font-size: 0.88rem;
     font-weight: 650;
@@ -69,25 +69,15 @@
       color 150ms ease;
   }
 
-  /* Punto con el color de la categoría */
-  .chip span::before {
-    content: '';
-    flex: none;
-    width: 0.6rem;
-    height: 0.6rem;
-    margin-right: 0.5rem;
-    border-radius: 50%;
-    background: var(--cat);
-  }
-
+  /* Sin punto: el color de la categoría es el fondo del chip, más fuerte en el elegido */
   .chip span:hover {
-    border-color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 28%, var(--campo));
     color: var(--texto);
   }
 
   .chip input:checked + span {
     border-color: var(--cat);
-    background: color-mix(in srgb, var(--cat) 22%, var(--campo));
+    background: color-mix(in srgb, var(--cat) 36%, var(--campo));
     color: var(--texto);
   }
 

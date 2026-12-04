@@ -1,9 +1,11 @@
 <script>
-  // Tarjeta con un número grande para el dashboard. tono: 'neutro', 'positivo' o 'negativo'.
-  let { titulo, valor, detalle = '', tono = 'neutro' } = $props()
+  // Tarjeta con un número grande para el dashboard.
+  // color: el color de la tarjeta (línea de arriba y degradado).
+  // tono: color del número: 'neutro', 'positivo' o 'negativo'.
+  let { titulo, valor, detalle = '', color = 'var(--texto-secundario)', tono = 'neutro' } = $props()
 </script>
 
-<article class="indicador {tono}">
+<article class="indicador {tono}" style:--color={color}>
   <p class="titulo">{titulo}</p>
   <p class="valor">{valor}</p>
   {#if detalle}
@@ -13,13 +15,28 @@
 
 <style>
   .indicador {
+    position: relative;
     display: grid;
     align-content: start; /* si la tarjeta se estira, el contenido no se desparrama */
     gap: 0.35rem;
     padding: 1.1rem 1.25rem;
+    overflow: hidden;
     border: 1px solid var(--borde);
     border-radius: 1rem;
-    background: var(--tarjeta);
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color) 12%, var(--campo)),
+      var(--campo) 70%
+    );
+  }
+
+  /* Línea de color arriba de la tarjeta */
+  .indicador::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--color);
   }
 
   p {
