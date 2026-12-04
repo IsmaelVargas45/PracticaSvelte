@@ -12,6 +12,7 @@
   --naranja-claro: #348266;
   --sobre-acento: #fffdf8; /* texto que va encima del color de acento */
   --error: #b3402f;
+  --ahorro: #5b84b1; /* azul de los ahorros (tarjetas y gráfica) */
   --sombra: rgb(60 48 30 / 8%);
 }
 
@@ -29,6 +30,7 @@
   --naranja-claro: #7dd3b2;
   --sobre-acento: #0f2a21;
   --error: #ee7a68;
+  --ahorro: #82aada;
   --sombra: rgb(0 0 0 / 40%);
 }
 
@@ -73,6 +75,9 @@ select {
   border-radius: 0.55rem;
   background: var(--campo);
   color: var(--texto);
+  /* Sin esto, los date/month de iOS y Android se salen de la columna de la grilla */
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Los campos numéricos van alineados a la derecha, como los montos en las tablas */
