@@ -8,6 +8,7 @@
   import { sesion } from '../../lib/sesion.svelte.js'
   import Aviso from '../ui/Aviso.svelte'
   import BotonTema from '../ui/BotonTema.svelte'
+  import SelectorMes from '../ui/SelectorMes.svelte'
   import Cuotas from './Cuotas.svelte'
   import Historial from './Historial.svelte'
   import Movimientos from './Movimientos.svelte'
@@ -22,6 +23,9 @@
 
   let actual = $state('resumen')
   let errorSesion = $state('')
+
+  // El mes elegido solo cuenta en Resumen y Movimientos; en las otras pantallas no se muestra.
+  let mostrarMes = $derived(actual === 'resumen' || actual === 'movimientos')
 
   let inicial = $derived((sesion.nombre || sesion.usuario?.email || '?').charAt(0).toUpperCase())
 
@@ -68,6 +72,12 @@
       <p class="correo">{sesion.usuario?.email}</p>
     </div>
 
+    {#if mostrarMes}
+      <div class="mes">
+        <SelectorMes />
+      </div>
+    {/if}
+
     <div class="cuenta">
       <span class="avatar" aria-hidden="true">{inicial}</span>
       <BotonTema />
@@ -110,13 +120,26 @@
     padding-block: 1.5rem 3rem;
   }
 
+  /* Tres columnas: saludo a la izquierda, el mes en el centro y la cuenta a la derecha */
   .superior {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 1rem;
     margin-bottom: 1.5rem;
+  }
+
+  .saludo {
+    grid-column: 1;
+  }
+
+  .mes {
+    grid-column: 2;
+  }
+
+  .cuenta {
+    grid-column: 3;
+    justify-self: end;
   }
 
   .marca {
@@ -219,11 +242,66 @@
 
   main {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+  }
+
+  /* Pantallas medianas y angostas: saludo y cuenta arriba, el mes en su propia fila */
+  @media (max-width: 900px) {
+    .superior {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'saludo cuenta'
+        'mes mes';
+    }
+
+    .saludo {
+      grid-area: saludo;
+    }
+
+    .cuenta {
+      grid-area: cuenta;
+    }
+
+    .mes {
+      grid-area: mes;
+      justify-self: center;
+      width: 100%;
+      /* El aviso "Volver al mes actual" cuelga debajo del selector: se deja lugar */
+      padding-bottom: 0.9rem;
+    }
   }
 
   /* Con cuatro pestañas, en pantallas angostas se achican para que entren */
   @media (max-width: 520px) {
+    /* El saludo comparte fila con la cuenta: se achica todo un poco para que no se parta */
+    .superior {
+      gap: 0.75rem;
+    }
+
+    .marca {
+      letter-spacing: 0.08em;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+    }
+
+    .cuenta {
+      gap: 0.35rem;
+    }
+
+    .avatar {
+      width: 2.2rem;
+      height: 2.2rem;
+      font-size: 1rem;
+    }
+
+    .salir {
+      padding-inline: 0.5rem;
+      font-size: 0.8rem;
+    }
+
     .pestanas {
       gap: 0.2rem;
     }

@@ -1,5 +1,5 @@
 <script>
-  import { categorias } from '../../lib/categorias.js'
+  import { categorias, colorCategoria } from '../../lib/categorias.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
   import { formatearMes, mesActual, mesDe } from '../../lib/fechas.js'
   import { formatearMoneda } from '../../lib/formato.js'
@@ -148,6 +148,66 @@
   </form>
 </Tarjeta>
 
+{#snippet acciones(cuota, compacto)}
+  <div class="botones">
+    {#if cuota.total_cuotas === null}
+      {#if cuotas.estaPausada(cuota)}
+        <button
+          type="button"
+          class="activar"
+          class:icono={compacto}
+          aria-label={`Activar ${cuota.descripcion}`}
+          title="Activar"
+          onclick={() => alternarPausa(cuota)}
+        >
+          {#if compacto}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M7 4l13 8-13 8Z" />
+            </svg>
+          {:else}
+            Activar
+          {/if}
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="pausar"
+          class:icono={compacto}
+          aria-label={`Desactivar ${cuota.descripcion}`}
+          title="Desactivar"
+          onclick={() => alternarPausa(cuota)}
+        >
+          {#if compacto}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          {:else}
+            Desactivar
+          {/if}
+        </button>
+      {/if}
+    {/if}
+    <button
+      type="button"
+      class:icono={compacto}
+      aria-label={`Eliminar ${cuota.descripcion}`}
+      title="Eliminar"
+      onclick={() => eliminar(cuota.id)}
+    >
+      {#if compacto}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+      {:else}
+        Eliminar
+      {/if}
+    </button>
+  </div>
+{/snippet}
+
 <Tarjeta titulo="Tus cuotas y servicios">
   {#if errorAccion}
     <Aviso tipo="error">{errorAccion}</Aviso>
@@ -178,7 +238,7 @@
         </thead>
         <tbody>
           {#each cuotas.ordenadas as cuota (cuota.id)}
-            <tr class:pausada={cuotas.estaPausada(cuota)}>
+            <tr class:pausada={cuotas.estaPausada(cuota)} style:--fila={colorCategoria(cuota.categoria)}>
               <td class="nombre"><strong>{cuota.descripcion}</strong></td>
               <td class="centro"><EtiquetaCategoria categoria={cuota.categoria} /></td>
               <td>{formatearMes(mesDe(cuota.mes_inicio))}</td>
@@ -195,43 +255,50 @@
                 {/if}
               </td>
               <td class="numero"><strong>{formatearMoneda(cuota.monto)}</strong></td>
-              <td class="acciones">
-                <div class="botones">
-                  {#if cuota.total_cuotas === null}
-                    {#if cuotas.estaPausada(cuota)}
-                      <button
-                        type="button"
-                        class="activar"
-                        aria-label={`Activar ${cuota.descripcion}`}
-                        onclick={() => alternarPausa(cuota)}
-                      >
-                        Activar
-                      </button>
-                    {:else}
-                      <button
-                        type="button"
-                        class="pausar"
-                        aria-label={`Desactivar ${cuota.descripcion}`}
-                        onclick={() => alternarPausa(cuota)}
-                      >
-                        Desactivar
-                      </button>
-                    {/if}
-                  {/if}
-                  <button
-                    type="button"
-                    aria-label={`Eliminar ${cuota.descripcion}`}
-                    onclick={() => eliminar(cuota.id)}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </td>
+              <td class="acciones">{@render acciones(cuota, false)}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
+
+    <!-- Celular: una tarjeta por cuota, solo con lo importante -->
+    <ul class="tarjetas">
+      {#each cuotas.ordenadas as cuota (cuota.id)}
+        <li
+          class="tarjeta-cuota"
+          class:pausada={cuotas.estaPausada(cuota)}
+          style:--fila={colorCategoria(cuota.categoria)}
+        >
+          <div class="principal">
+            <span class="nombre-cuota">{cuota.descripcion}</span>
+            <span class="importe">{formatearMoneda(cuota.monto)}</span>
+          </div>
+
+          <div class="detalle">
+            <EtiquetaCategoria categoria={cuota.categoria} />
+            {#if cuotas.estaPausada(cuota)}
+              <span class="estado">Desactivada</span>
+            {:else if numeroEsteMes.has(cuota.id)}
+              <span class="estado">
+                Cuota {numeroEsteMes.get(cuota.id)}{cuota.total_cuotas ? ` de ${cuota.total_cuotas}` : ''}
+              </span>
+            {:else}
+              <span class="secundario">No se paga este mes</span>
+            {/if}
+          </div>
+
+          <div class="detalle">
+            <span class="secundario">
+              Desde {formatearMes(mesDe(cuota.mes_inicio))} · {cuota.total_cuotas
+                ? `${cuota.total_cuotas} cuotas`
+                : 'sin fin'}
+            </span>
+            <div class="acciones-tarjeta">{@render acciones(cuota, true)}</div>
+          </div>
+        </li>
+      {/each}
+    </ul>
   {/if}
 </Tarjeta>
 
@@ -304,6 +371,11 @@
     white-space: nowrap;
   }
 
+  /* Cada fila lleva solo un fondo suave del color de su categoría */
+  .tabla tbody tr {
+    background: color-mix(in srgb, var(--fila) 9%, transparent);
+  }
+
   .tabla th {
     color: var(--texto-secundario);
     font-size: 0.78rem;
@@ -342,7 +414,7 @@
 
   /* Eliminar en rojo, Activar en verde y Desactivar en gris: fondo suave y borde del color;
      al pasar el mouse se rellenan */
-  .tabla button {
+  .botones button {
     --color: var(--error);
 
     min-height: 2.4rem;
@@ -356,15 +428,15 @@
     cursor: pointer;
   }
 
-  .tabla button.activar {
+  .botones button.activar {
     --color: var(--naranja);
   }
 
-  .tabla button.pausar {
+  .botones button.pausar {
     --color: var(--texto-secundario);
   }
 
-  .tabla button:hover {
+  .botones button:hover {
     border-color: var(--color);
     background: var(--color);
     color: var(--sobre-acento);
@@ -381,6 +453,103 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  /* Las tarjetas solo existen en el celular */
+  .tarjetas {
+    display: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tarjeta-cuota {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--fila) 30%, var(--borde));
+    border-radius: 0.85rem;
+    background: color-mix(in srgb, var(--fila) 10%, var(--campo));
+  }
+
+  /* Nombre a la izquierda, monto a la derecha; un nombre largo hace que el monto baje */
+  .principal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.15rem 0.75rem;
+  }
+
+  .nombre-cuota {
+    max-width: 100%;
+    font-size: 0.95rem;
+    font-weight: 650;
+    overflow-wrap: break-word;
+  }
+
+  .importe {
+    flex: none;
+    margin-left: auto;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .detalle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .secundario {
+    color: var(--texto-secundario);
+    font-size: 0.8rem;
+  }
+
+  .tarjeta-cuota .estado {
+    color: var(--naranja);
+    font-size: 0.82rem;
+    font-weight: 650;
+  }
+
+  .acciones-tarjeta {
+    margin-left: auto;
+  }
+
+  /* Cuota desactivada: se apaga para que se note que no cuenta este mes */
+  .tarjeta-cuota.pausada .nombre-cuota,
+  .tarjeta-cuota.pausada .importe {
+    color: var(--texto-secundario);
+  }
+
+  /* Botones de solo ícono */
+  .botones button.icono {
+    display: grid;
+    width: 2.4rem;
+    padding: 0;
+    place-items: center;
+  }
+
+  .botones button.icono svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (max-width: 640px) {
+    .contenedor {
+      display: none;
+    }
+
+    .tarjetas {
+      display: grid;
+      gap: 0.6rem;
+    }
   }
 
   @media (max-width: 900px) {

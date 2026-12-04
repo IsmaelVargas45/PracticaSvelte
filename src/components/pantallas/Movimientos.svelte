@@ -1,42 +1,27 @@
 <script>
   import { ahorros } from '../../lib/ahorros.svelte.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
-  import { formatearMes, mesDe } from '../../lib/fechas.js'
-  import { formatearMoneda } from '../../lib/formato.js'
+  import { fechaDelMes, formatearMes, mesDe } from '../../lib/fechas.js'
   import { gastos } from '../../lib/gastos.svelte.js'
   import { ingresos } from '../../lib/ingresos.svelte.js'
   import { periodo } from '../../lib/periodo.svelte.js'
-  import { MES_COMIENZO, sueldos } from '../../lib/sueldos.svelte.js'
+  import { sueldos } from '../../lib/sueldos.svelte.js'
   import FormularioAhorro from '../ahorros/FormularioAhorro.svelte'
   import FormularioGasto from '../gastos/FormularioGasto.svelte'
   import TablaMovimientos from '../gastos/TablaMovimientos.svelte'
   import FormularioIngreso from '../ingresos/FormularioIngreso.svelte'
+  import SueldoMensual from '../ingresos/SueldoMensual.svelte'
   import Aviso from '../ui/Aviso.svelte'
-  import SelectorMes from '../ui/SelectorMes.svelte'
   import Tarjeta from '../ui/Tarjeta.svelte'
 
   // onVerHistorial lo pasa Tablero: cambia a la pestaña Historial.
   let { onVerHistorial } = $props()
 
-  // Qué se está anotando: 'gasto', 'ingreso' o 'ahorro'.
+  // Qué se está anotando: 'gasto', 'ingreso' (extra) o 'ahorro'.
   let modo = $state('gasto')
 
-  // Sueldo: el monto rige desde el mes que se elija en adelante (los anteriores no cambian).
-  // Mientras no se toque, el mes sale del selector de arriba y el monto es el que rige en ese mes.
-  let desdeElegido = $state('')
-  let montoElegido = $state(null)
-  let desde = $derived(desdeElegido || periodo.mes)
-  let montoSueldo = $derived(montoElegido ?? sueldos.delMes(desde))
-
-  let guardandoSueldo = $state(false)
-  let errorSueldo = $state('')
-
-  let vigenteId = $derived(sueldos.vigenteEn(periodo.mes)?.id)
-
-  function etiquetaDesde(sueldo) {
-    const mes = mesDe(sueldo.mes_desde)
-    return mes <= MES_COMIENZO ? 'Desde el comienzo' : `Desde ${formatearMes(mes)}`
-  }
+  // Los formularios arrancan con una fecha dentro del mes elegido (hoy, si es el mes actual).
+  let fechaInicial = $derived(fechaDelMes(periodo.mes))
 
   // Después de anotar algo se muestra el mes de esa fecha, para que se vea enseguida en la lista.
   async function anotarGasto(datos) {
@@ -61,37 +46,7 @@
     periodo.mesHistorial = periodo.mes
     onVerHistorial()
   }
-
-  async function guardarSueldo(event) {
-    event.preventDefault()
-
-    errorSueldo = ''
-    guardandoSueldo = true
-    try {
-      await sueldos.establecer(desde, Number(montoSueldo))
-      montoElegido = null
-    } catch (error) {
-      console.error('No se pudo guardar el sueldo:', error)
-      errorSueldo = error.message || 'No se pudo guardar el sueldo.'
-    } finally {
-      guardandoSueldo = false
-    }
-  }
-
-  async function eliminarSueldo(sueldo) {
-    if (!confirm(`¿Seguro que querés eliminar este sueldo (${etiquetaDesde(sueldo).toLowerCase()})?`)) return
-
-    errorSueldo = ''
-    try {
-      await sueldos.eliminar(sueldo.id)
-    } catch (error) {
-      console.error('No se pudo eliminar el sueldo:', error)
-      errorSueldo = error.message || 'No se pudo eliminar el sueldo.'
-    }
-  }
 </script>
-
-<SelectorMes />
 
 {#if gastos.cargando || cuotas.cargando || sueldos.cargando || ingresos.cargando || ahorros.cargando}
   <Aviso>Cargando tus datos...</Aviso>
@@ -111,6 +66,11 @@
     </Aviso>
   {/if}
 
+  <!-- Sueldo: uno por mes. Se recrea al cambiar de mes para que no arrastre lo escrito. -->
+  {#key periodo.mes}
+    <SueldoMensual />
+  {/key}
+
   <!-- Entradas -->
   <Tarjeta titulo="Nueva entrada">
     <div class="modos" role="group" aria-label="Qué querés anotar">
@@ -118,85 +78,27 @@
         Gasto
       </button>
       <button type="button" aria-pressed={modo === 'ingreso'} onclick={() => (modo = 'ingreso')}>
-        Ingreso
+        Ingreso extra
       </button>
       <button type="button" aria-pressed={modo === 'ahorro'} onclick={() => (modo = 'ahorro')}>
         Ahorro
       </button>
     </div>
 
-    {#if modo === 'gasto'}
-      <FormularioGasto onGuardar={anotarGasto} />
-    {:else if modo === 'ahorro'}
-      <FormularioAhorro onGuardar={anotarAhorro} />
-    {:else}
-      <section class="sueldo" aria-labelledby="titulo-sueldo">
-        <h3 id="titulo-sueldo">Sueldo mensual</h3>
-        <p class="ayuda">Rige desde el mes que elijas en adelante. Los meses anteriores no cambian.</p>
-
-        <form onsubmit={guardarSueldo}>
-          <div class="fila-sueldo">
-            <div class="campo">
-              <label for="sueldo">Monto</label>
-              <input
-                id="sueldo"
-                type="number"
-                min="0"
-                step="0.01"
-                inputmode="decimal"
-                value={montoSueldo}
-                oninput={(event) => (montoElegido = event.currentTarget.value)}
-                required
-                disabled={guardandoSueldo}
-              />
-            </div>
-            <div class="campo">
-              <label for="sueldo-desde">Desde</label>
-              <input
-                id="sueldo-desde"
-                type="month"
-                value={desde}
-                oninput={(event) => (desdeElegido = event.currentTarget.value)}
-                required
-                disabled={guardandoSueldo}
-              />
-            </div>
-            <button class="boton" type="submit" disabled={guardandoSueldo}>
-              {guardandoSueldo ? 'Guardando...' : 'Guardar sueldo'}
-            </button>
-          </div>
-        </form>
-
-        {#if errorSueldo}
-          <Aviso tipo="error">{errorSueldo}</Aviso>
-        {/if}
-
-        {#if sueldos.ordenados.length > 0}
-          <ul class="lista-sueldos">
-            {#each sueldos.ordenados as sueldo (sueldo.id)}
-              <li>
-                <span class="desde">
-                  {etiquetaDesde(sueldo)}
-                  {#if sueldo.id === vigenteId}
-                    <span class="vigente">Rige en {formatearMes(periodo.mes)}</span>
-                  {/if}
-                </span>
-                <span class="importe">{formatearMoneda(sueldo.monto)}</span>
-                <button
-                  type="button"
-                  aria-label={`Eliminar sueldo: ${etiquetaDesde(sueldo).toLowerCase()}`}
-                  onclick={() => eliminarSueldo(sueldo)}
-                >
-                  Eliminar
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </section>
-
-      <FormularioIngreso onGuardar={anotarIngreso} />
+    {#if modo === 'ingreso'}
+      <p class="ayuda">Aguinaldo, trabajos extra y otros ingresos. El sueldo se carga arriba.</p>
     {/if}
+
+    <!-- Al cambiar de mes el formulario se recrea con una fecha de ese mes -->
+    {#key periodo.mes}
+      {#if modo === 'gasto'}
+        <FormularioGasto {fechaInicial} onGuardar={anotarGasto} />
+      {:else if modo === 'ahorro'}
+        <FormularioAhorro {fechaInicial} onGuardar={anotarAhorro} />
+      {:else}
+        <FormularioIngreso {fechaInicial} onGuardar={anotarIngreso} />
+      {/if}
+    {/key}
   </Tarjeta>
 
   <!-- Últimos movimientos del mes -->
@@ -242,100 +144,22 @@
     color: var(--fondo);
   }
 
-  .sueldo {
-    display: grid;
-    gap: 0.6rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--borde);
-  }
-
-  .sueldo h3 {
-    margin: 0;
-    font-size: 1rem;
-  }
-
   .ayuda {
-    margin: 0;
+    margin: -0.25rem 0 1rem;
     color: var(--texto-secundario);
     font-size: 0.84rem;
   }
 
-  /* Ancho acotado: no hace falta que estos campos ocupen toda la tarjeta */
-  .fila-sueldo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    align-items: end;
-    max-width: 40rem;
-  }
+  @media (max-width: 420px) {
+    .modos {
+      width: 100%;
+    }
 
-  .campo {
-    display: grid;
-    flex: 1 1 11rem;
-    gap: 0.4rem;
-  }
-
-  .lista-sueldos {
-    display: grid;
-    gap: 0.4rem;
-    max-width: 40rem;
-    margin: 0.4rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .lista-sueldos li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 0.9rem;
-    align-items: center;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--borde);
-    border-radius: 0.55rem;
-    background: var(--campo);
-    font-size: 0.88rem;
-  }
-
-  .desde {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-  }
-
-  .vigente {
-    padding: 0.1rem 0.55rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--naranja) 18%, var(--campo));
-    color: var(--naranja);
-    font-size: 0.74rem;
-    font-weight: 700;
-  }
-
-  /* Los montos siempre a la derecha */
-  .importe {
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    text-align: right;
-  }
-
-  .lista-sueldos button {
-    min-height: 2.2rem;
-    padding: 0.3rem 0.65rem;
-    border: 1px solid color-mix(in srgb, var(--error) 45%, transparent);
-    border-radius: 0.45rem;
-    background: color-mix(in srgb, var(--error) 14%, var(--tarjeta));
-    color: var(--error);
-    font-size: 0.78rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .lista-sueldos button:hover {
-    border-color: var(--error);
-    background: var(--error);
-    color: var(--sobre-acento);
+    .modos button {
+      flex: 1;
+      padding-inline: 0.3rem;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
   }
 </style>

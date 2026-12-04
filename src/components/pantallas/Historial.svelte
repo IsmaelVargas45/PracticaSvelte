@@ -6,6 +6,7 @@
   import { formatearMoneda } from '../../lib/formato.js'
   import { gastos } from '../../lib/gastos.svelte.js'
   import { ingresos } from '../../lib/ingresos.svelte.js'
+  import { paginar } from '../../lib/paginacion.js'
   import { periodo } from '../../lib/periodo.svelte.js'
   import {
     filaDeAhorro,
@@ -17,12 +18,17 @@
   import FormularioGasto from '../gastos/FormularioGasto.svelte'
   import TablaMovimientos from '../gastos/TablaMovimientos.svelte'
   import Aviso from '../ui/Aviso.svelte'
+  import Paginacion from '../ui/Paginacion.svelte'
   import Tarjeta from '../ui/Tarjeta.svelte'
 
   // Los datos los carga Tablero una sola vez; acá solo se consultan, se corrigen y se borran.
   // El mes vive en periodo para que Movimientos pueda dejarlo elegido al venir de ahí.
   let tipo = $state('')
   let categoria = $state('')
+
+  const POR_PAGINA = 10
+  let pagina = $state(1)
+  let zonaTabla = $state()
 
   let gastoEditando = $state(null)
   let errorAccion = $state('')
@@ -39,6 +45,21 @@
   let meses = $derived([...new Set(todas.map((fila) => mesDe(fila.fecha)))].sort().reverse())
   let visibles = $derived(filtrar(todas, { mes: periodo.mesHistorial, tipo, categoria }))
   let hayFiltros = $derived(Boolean(periodo.mesHistorial || tipo || categoria))
+
+  // Los totales de arriba cuentan todo lo filtrado; la tabla muestra solo la página elegida.
+  let paginado = $derived(paginar(visibles, pagina, POR_PAGINA))
+
+  // Al cambiar un filtro se vuelve a la primera página.
+  $effect(() => {
+    void [periodo.mesHistorial, tipo, categoria]
+    pagina = 1
+  })
+
+  function cambiarPagina(nueva) {
+    pagina = nueva
+    // Los botones están debajo de la tabla: se sube hasta el principio de la lista nueva.
+    zonaTabla?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   let totalIngresos = $derived(
     visibles.filter((fila) => fila.tipo === 'ingreso').reduce((suma, fila) => suma + fila.monto, 0),
@@ -107,7 +128,7 @@
   {#snippet acciones()}
     <p class="totales">
       <span>Ingresos <strong class="ingreso">{formatearMoneda(totalIngresos)}</strong></span>
-      <span>Egresos <strong>{formatearMoneda(totalEgresos)}</strong></span>
+      <span>Gastos <strong>{formatearMoneda(totalEgresos)}</strong></span>
       <span>Ahorros <strong>{formatearMoneda(totalAhorros)}</strong></span>
     </p>
   {/snippet}
@@ -146,13 +167,13 @@
         <select id="filtro-tipo" bind:value={tipo}>
           <option value="">Todos</option>
           <option value="ingreso">Solo ingresos</option>
-          <option value="egreso">Solo egresos</option>
+          <option value="egreso">Solo gastos</option>
           <option value="ahorro">Solo ahorros</option>
         </select>
       </div>
 
       <div class="campo">
-        <label for="filtro-categoria">Categoría de egresos</label>
+        <label for="filtro-categoria">Categoría de gastos</label>
         <select id="filtro-categoria" bind:value={categoria}>
           <option value="">Todas</option>
           {#each categorias as opcion (opcion)}
@@ -168,12 +189,16 @@
       {/if}
     </div>
 
-    <TablaMovimientos
-      filas={visibles}
-      onEditar={editar}
-      onEliminar={eliminar}
-      vacio={hayFiltros ? 'No hay movimientos con esos filtros.' : 'Todavía no anotaste nada.'}
-    />
+    <div bind:this={zonaTabla} class="zona-tabla">
+      <TablaMovimientos
+        filas={paginado.filas}
+        onEditar={editar}
+        onEliminar={eliminar}
+        vacio={hayFiltros ? 'No hay movimientos con esos filtros.' : 'Todavía no anotaste nada.'}
+      />
+    </div>
+
+    <Paginacion resultado={paginado} onCambiar={cambiarPagina} />
   {/if}
 </Tarjeta>
 
@@ -207,6 +232,11 @@
   .campo {
     display: grid;
     gap: 0.4rem;
+  }
+
+  /* Al subir a la tabla, que no quede pegada al borde de la pantalla */
+  .zona-tabla {
+    scroll-margin-top: 1rem;
   }
 
   @media (max-width: 800px) {
