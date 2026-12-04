@@ -160,7 +160,7 @@
 
   li {
     display: grid;
-    grid-template-columns: auto 1fr 7.5rem 3.5rem;
+    grid-template-columns: auto minmax(0, 1fr) auto 3.5rem;
     align-items: center;
     gap: 0.7rem;
     padding: 0.55rem 0.75rem;
@@ -196,5 +196,13 @@
     margin: 0;
     color: var(--texto-secundario);
     font-size: 0.86rem;
+  }
+
+  @media (max-width: 420px) {
+    li {
+      gap: 0.5rem;
+      padding-inline: 0.4rem;
+      font-size: 0.85rem;
+    }
   }
 </style>
