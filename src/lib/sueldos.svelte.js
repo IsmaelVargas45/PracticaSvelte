@@ -1,25 +1,21 @@
 import { mesDe } from './fechas.js'
 import { borrarSueldo, guardarSueldo, listarSueldos } from './repositorio.js'
 
-// Los sueldos que rigen desde el comienzo (la migración los deja en enero de 2000).
-export const MES_COMIENZO = '2000-01'
-
+// Cada mes tiene su propio sueldo: no se arrastra de un mes al siguiente.
+// En la tabla, mes_desde es el primer día de ese mes ('AAAA-MM-01').
 class Sueldos {
   lista = $state.raw([])
   cargando = $state(false)
   error = $state('')
 
-  // Del que rige desde más reciente al más viejo.
-  ordenados = $derived([...this.lista].sort((a, b) => b.mes_desde.localeCompare(a.mes_desde)))
-
-  // El sueldo de un mes ('AAAA-MM') es el último que empezó a regir en ese mes o antes.
-  // Así, cambiar el sueldo de diciembre no toca noviembre.
-  vigenteEn(mes) {
-    return this.ordenados.find((sueldo) => mesDe(sueldo.mes_desde) <= mes) ?? null
+  // El sueldo cargado para un mes ('AAAA-MM'), o null si todavía no se cargó.
+  registroDe(mes) {
+    return this.lista.find((sueldo) => mesDe(sueldo.mes_desde) === mes) ?? null
   }
 
+  // Monto del mes. Un mes sin sueldo cargado vale 0.
   delMes(mes) {
-    return this.vigenteEn(mes)?.monto ?? 0
+    return this.registroDe(mes)?.monto ?? 0
   }
 
   async cargar() {
@@ -37,6 +33,7 @@ class Sueldos {
   }
 
   // establecer y eliminar dejan que el error llegue al componente.
+  // Si el mes ya tenía sueldo, lo reemplaza.
   async establecer(mes, monto) {
     const guardado = await guardarSueldo(mes, monto)
     this.lista = [...this.lista.filter((sueldo) => sueldo.id !== guardado.id), guardado]

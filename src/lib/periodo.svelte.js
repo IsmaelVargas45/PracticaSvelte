@@ -14,6 +14,9 @@ class Periodo {
   // Mes elegido en el filtro del Historial ('' = todos los meses).
   mesHistorial = $state('')
 
+  // Año que muestra la gráfica anual del Resumen.
+  anio = $state(Number(mesActual().slice(0, 4)))
+
   gastosDelMes = $derived(gastos.lista.filter((gasto) => mesDe(gasto.fecha) === this.mes))
   cuotasDelMes = $derived(cuotas.delMes(this.mes))
 
@@ -70,6 +73,42 @@ class Periodo {
     }
 
     return [...conFecha, ...mensuales]
+  })
+
+  // Años para elegir en la gráfica anual: el actual y todos los que tienen movimientos.
+  aniosDisponibles = $derived.by(() => {
+    const anios = new Set([Number(mesActual().slice(0, 4))])
+    for (const lista of [gastos.lista, ingresos.lista, ahorros.lista]) {
+      for (const item of lista) anios.add(Number(item.fecha.slice(0, 4)))
+    }
+    return [...anios].sort((a, b) => b - a)
+  })
+
+  // Los 12 meses del año elegido con sus tres totales: ingresos, egresos y ahorros.
+  // Se calculan igual que los del mes (sueldo + extras / gastos + cuotas / ahorros).
+  totalesDelAnio = $derived.by(() => {
+    const sumarPorMes = (lista) => {
+      const totales = {}
+      for (const item of lista) {
+        const mes = mesDe(item.fecha)
+        totales[mes] = (totales[mes] ?? 0) + item.monto
+      }
+      return totales
+    }
+    const gastosPorMes = sumarPorMes(gastos.lista)
+    const extrasPorMes = sumarPorMes(ingresos.lista)
+    const ahorrosPorMes = sumarPorMes(ahorros.lista)
+
+    return Array.from({ length: 12 }, (_, indice) => {
+      const mes = `${this.anio}-${String(indice + 1).padStart(2, '0')}`
+      const cuotasDelMes = cuotas.delMes(mes).reduce((suma, cuota) => suma + cuota.monto, 0)
+      return {
+        mes,
+        ingresos: sueldos.delMes(mes) + (extrasPorMes[mes] ?? 0),
+        egresos: (gastosPorMes[mes] ?? 0) + cuotasDelMes,
+        ahorros: ahorrosPorMes[mes] ?? 0,
+      }
+    })
   })
 
   porCategoria = $derived.by(() => {
