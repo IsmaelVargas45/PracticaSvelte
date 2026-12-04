@@ -3,7 +3,7 @@
   import Aviso from '../ui/Aviso.svelte'
   import SelectorCategoria from '../ui/SelectorCategoria.svelte'
 
-  let { gastoEditando = null, onGuardar, onCancelar } = $props()
+  let { gastoEditando = null, fechaInicial = null, onGuardar, onCancelar } = $props()
 
   // El padre usa {#key} para recrear este formulario al cambiar de gasto,
   // por eso alcanza con leer la prop una sola vez para los valores iniciales.
@@ -14,7 +14,7 @@
   // svelte-ignore state_referenced_locally
   let categoria = $state(gastoEditando?.categoria ?? categorias[0])
   // svelte-ignore state_referenced_locally
-  let fecha = $state(gastoEditando?.fecha ?? new Date().toLocaleDateString('en-CA'))
+  let fecha = $state(gastoEditando?.fecha ?? fechaInicial ?? new Date().toLocaleDateString('en-CA'))
 
   let error = $state('')
   let guardando = $state(false)

@@ -2,12 +2,14 @@
   import { tiposIngreso } from '../../lib/categorias.js'
   import Aviso from '../ui/Aviso.svelte'
 
-  let { onGuardar } = $props()
+  // fechaInicial: la fecha con la que arranca el formulario (por defecto, hoy).
+  let { fechaInicial = null, onGuardar } = $props()
 
   let descripcion = $state('')
   let tipo = $state(tiposIngreso[0])
   let monto = $state('')
-  let fecha = $state(new Date().toLocaleDateString('en-CA'))
+  // svelte-ignore state_referenced_locally
+  let fecha = $state(fechaInicial ?? new Date().toLocaleDateString('en-CA'))
 
   let error = $state('')
   let guardando = $state(false)
