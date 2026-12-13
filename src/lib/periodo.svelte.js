@@ -84,6 +84,24 @@ class Periodo {
     return [...anios].sort((a, b) => b - a)
   })
 
+  // Rango de años que se puede recorrer en la gráfica: desde el primero con datos hasta el año que viene.
+  anioMinimo = $derived.by(() => {
+    let minimo = Number(mesActual().slice(0, 4))
+    const fechas = [
+      ...gastos.lista.map((item) => item.fecha),
+      ...ingresos.lista.map((item) => item.fecha),
+      ...ahorros.lista.map((item) => item.fecha),
+      ...cuotas.lista.map((item) => item.mes_inicio),
+      ...sueldos.lista.map((item) => item.mes_desde),
+    ]
+    for (const fecha of fechas) {
+      const anio = Number(String(fecha).slice(0, 4))
+      if (anio < minimo) minimo = anio
+    }
+    return minimo
+  })
+  anioMaximo = $derived(Number(mesActual().slice(0, 4)) + 1)
+
   // Los 12 meses del año elegido con sus tres totales: ingresos, egresos y ahorros.
   // Se calculan igual que los del mes (sueldo + extras / gastos + cuotas / ahorros).
   totalesDelAnio = $derived.by(() => {

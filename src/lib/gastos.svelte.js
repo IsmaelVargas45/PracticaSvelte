@@ -1,3 +1,4 @@
+import { mensajeDeError } from './errores.js'
 import { borrarGasto, crearGasto, editarGasto, listarGastos } from './repositorio.js'
 
 class Gastos {
@@ -28,7 +29,7 @@ class Gastos {
       this.lista = await listarGastos()
     } catch (error) {
       console.error('No se pudieron cargar los gastos:', error)
-      this.error = error.message || 'No se pudieron cargar los gastos.'
+      this.error = mensajeDeError(error, 'No se pudieron cargar los gastos.')
     } finally {
       this.cargando = false
     }

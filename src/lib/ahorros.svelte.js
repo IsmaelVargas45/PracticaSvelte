@@ -1,3 +1,4 @@
+import { mensajeDeError } from './errores.js'
 import { borrarAhorro, crearAhorro, listarAhorros } from './repositorio.js'
 
 // Ahorros anotados (plata que se aparta cada mes). Mismo esquema que gastos.svelte.js.
@@ -15,7 +16,7 @@ class Ahorros {
       this.lista = await listarAhorros()
     } catch (error) {
       console.error('No se pudieron cargar los ahorros:', error)
-      this.error = error.message || 'No se pudieron cargar los ahorros.'
+      this.error = mensajeDeError(error, 'No se pudieron cargar los ahorros.')
     } finally {
       this.cargando = false
     }

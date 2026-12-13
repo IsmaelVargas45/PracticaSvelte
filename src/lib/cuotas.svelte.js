@@ -1,3 +1,4 @@
+import { mensajeDeError } from './errores.js'
 import { mesActual, mesDe, mesesEntre, sumarMeses } from './fechas.js'
 import { actualizarCuota, borrarCuota, crearCuota, listarCuotas } from './repositorio.js'
 
@@ -63,7 +64,7 @@ class Cuotas {
       this.lista = await listarCuotas()
     } catch (error) {
       console.error('No se pudieron cargar las cuotas:', error)
-      this.error = error.message || 'No se pudieron cargar las cuotas.'
+      this.error = mensajeDeError(error, 'No se pudieron cargar las cuotas.')
     } finally {
       this.cargando = false
     }

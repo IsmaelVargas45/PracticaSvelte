@@ -1,3 +1,4 @@
+import { mensajeDeError } from './errores.js'
 import { borrarIngreso, crearIngreso, listarIngresos } from './repositorio.js'
 
 // Ingresos anotados (aguinaldo, extras, etc.). Mismo esquema que gastos.svelte.js.
@@ -15,7 +16,7 @@ class Ingresos {
       this.lista = await listarIngresos()
     } catch (error) {
       console.error('No se pudieron cargar los ingresos:', error)
-      this.error = error.message || 'No se pudieron cargar los ingresos.'
+      this.error = mensajeDeError(error, 'No se pudieron cargar los ingresos.')
     } finally {
       this.cargando = false
     }

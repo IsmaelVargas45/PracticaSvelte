@@ -2,7 +2,7 @@
 export const categorias = ['Comida', 'Transporte', 'Hogar', 'Salud', 'Ocio', 'Otros']
 
 // Tipos de ingreso extra (el sueldo mensual fijo se carga aparte).
-export const tiposIngreso = ['Aguinaldo', 'Extra', 'Otro']
+export const tiposIngreso = ['Aguinaldo', 'Bono', 'Extra']
 
 // Cada categoría tiene su color fijo (en la dona, los chips y las tablas).
 // Ninguno es verde a propósito (ese es el color de acento de los botones) ni azul acero

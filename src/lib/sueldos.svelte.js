@@ -1,3 +1,4 @@
+import { mensajeDeError } from './errores.js'
 import { mesDe } from './fechas.js'
 import { borrarSueldo, guardarSueldo, listarSueldos } from './repositorio.js'
 
@@ -26,7 +27,7 @@ class Sueldos {
       this.lista = await listarSueldos()
     } catch (error) {
       console.error('No se pudo cargar el sueldo:', error)
-      this.error = error.message || 'No se pudo cargar el sueldo.'
+      this.error = mensajeDeError(error, 'No se pudo cargar el sueldo.')
     } finally {
       this.cargando = false
     }
