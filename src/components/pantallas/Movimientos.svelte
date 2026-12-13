@@ -1,6 +1,7 @@
 <script>
   import { ahorros } from '../../lib/ahorros.svelte.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
+  import { movil } from '../../lib/movil.svelte.js'
   import { fechaDelMes, formatearMes, mesDe } from '../../lib/fechas.js'
   import { gastos } from '../../lib/gastos.svelte.js'
   import { ingresos } from '../../lib/ingresos.svelte.js'
@@ -17,8 +18,25 @@
   // onVerHistorial lo pasa Tablero: cambia a la pestaña Historial.
   let { onVerHistorial } = $props()
 
-  // Qué se está anotando: 'gasto', 'ingreso' (extra) o 'ahorro'.
+  // Qué formulario está abierto: null = ninguno (solo se ven los botones),
+  // 'sueldo' (solo en celular), 'gasto', 'ingreso' (extra) o 'ahorro'.
+  let abierto = $state(null)
+
+  // PC: qué se está anotando ('gasto', 'ingreso' o 'ahorro'); el formulario siempre está a la vista.
   let modo = $state('gasto')
+
+  const tiposDeMovimiento = [
+    { id: 'gasto', etiqueta: 'Gasto' },
+    { id: 'ingreso', etiqueta: 'Ingreso extra' },
+    { id: 'ahorro', etiqueta: 'Ahorro' },
+  ]
+
+  // En el celular los botones van de a 2 por fila e incluyen el sueldo.
+  const botonesMovil = [{ id: 'sueldo', etiqueta: 'Guardar sueldo' }, ...tiposDeMovimiento.map((t) => ({ ...t, etiqueta: t.id === 'gasto' ? 'Anotar gasto' : t.etiqueta }))]
+
+  function alternar(id) {
+    abierto = abierto === id ? null : id
+  }
 
   // Los formularios arrancan con una fecha dentro del mes elegido (hoy, si es el mes actual).
   let fechaInicial = $derived(fechaDelMes(periodo.mes))
@@ -27,16 +45,19 @@
   async function anotarGasto(datos) {
     await gastos.agregar(datos)
     periodo.mes = mesDe(datos.fecha)
+    abierto = null
   }
 
   async function anotarIngreso(datos) {
     await ingresos.agregar(datos)
     periodo.mes = mesDe(datos.fecha)
+    abierto = null
   }
 
   async function anotarAhorro(datos) {
     await ahorros.agregar(datos)
     periodo.mes = mesDe(datos.fecha)
+    abierto = null
   }
 
   // Solo lo más reciente del mes (con fecha); la lista completa y editar/eliminar están en Historial.
@@ -61,45 +82,78 @@
   {#if ingresos.error || ahorros.error}
     <Aviso tipo="error">
       No se pudieron cargar los ingresos o ahorros: {ingresos.error || ahorros.error} Si es la
-      primera vez, ejecutá supabase/ingresos.sql y supabase/ahorros.sql en el SQL Editor de
-      Supabase.
+      primera vez, ejecutá supabase/esquema.sql en el SQL Editor de Supabase.
     </Aviso>
   {/if}
 
-  <!-- Sueldo: uno por mes. Se recrea al cambiar de mes para que no arrastre lo escrito. -->
-  {#key periodo.mes}
-    <SueldoMensual />
-  {/key}
-
-  <!-- Entradas -->
-  <Tarjeta titulo="Nueva entrada">
-    <div class="modos" role="group" aria-label="Qué querés anotar">
-      <button type="button" aria-pressed={modo === 'gasto'} onclick={() => (modo = 'gasto')}>
-        Gasto
-      </button>
-      <button type="button" aria-pressed={modo === 'ingreso'} onclick={() => (modo = 'ingreso')}>
-        Ingreso extra
-      </button>
-      <button type="button" aria-pressed={modo === 'ahorro'} onclick={() => (modo = 'ahorro')}>
-        Ahorro
-      </button>
+  {#if movil.current}
+    <!-- Celular: botones que despliegan cada formulario -->
+    <div class="desplegables" role="group" aria-label="Qué querés anotar">
+      {#each botonesMovil as boton (boton.id)}
+        <button
+          type="button"
+          class="desplegar"
+          aria-expanded={abierto === boton.id}
+          onclick={() => alternar(boton.id)}
+        >
+          {boton.etiqueta}
+        </button>
+      {/each}
     </div>
 
-    {#if modo === 'ingreso'}
-      <p class="ayuda">Aguinaldo, trabajos extra y otros ingresos. El sueldo se carga arriba.</p>
-    {/if}
+    {#if abierto === 'sueldo'}
+      {#key periodo.mes}
+        <SueldoMensual onGuardado={() => (abierto = null)} />
+      {/key}
+    {:else if abierto}
+      <Tarjeta>
+        {#if abierto === 'ingreso'}
+          <p class="ayuda">Aguinaldo, bonos y otros ingresos extra.</p>
+        {/if}
 
-    <!-- Al cambiar de mes el formulario se recrea con una fecha de ese mes -->
+        {#key periodo.mes}
+          {#if abierto === 'gasto'}
+            <FormularioGasto {fechaInicial} onGuardar={anotarGasto} />
+          {:else if abierto === 'ahorro'}
+            <FormularioAhorro {fechaInicial} onGuardar={anotarAhorro} />
+          {:else}
+            <FormularioIngreso {fechaInicial} onGuardar={anotarIngreso} />
+          {/if}
+        {/key}
+      </Tarjeta>
+    {/if}
+  {:else}
+    <!-- Sueldo: uno por mes. Se recrea al cambiar de mes para que no arrastre lo escrito. -->
     {#key periodo.mes}
-      {#if modo === 'gasto'}
-        <FormularioGasto {fechaInicial} onGuardar={anotarGasto} />
-      {:else if modo === 'ahorro'}
-        <FormularioAhorro {fechaInicial} onGuardar={anotarAhorro} />
-      {:else}
-        <FormularioIngreso {fechaInicial} onGuardar={anotarIngreso} />
-      {/if}
+      <SueldoMensual />
     {/key}
-  </Tarjeta>
+
+    <!-- Entradas -->
+    <Tarjeta titulo="Agregar movimiento">
+      <div class="modos" role="group" aria-label="Qué querés anotar">
+        {#each tiposDeMovimiento as tipo (tipo.id)}
+          <button type="button" aria-pressed={modo === tipo.id} onclick={() => (modo = tipo.id)}>
+            {tipo.etiqueta}
+          </button>
+        {/each}
+      </div>
+
+      {#if modo === 'ingreso'}
+        <p class="ayuda">Aguinaldo, bonos y otros ingresos extra. El sueldo se carga arriba.</p>
+      {/if}
+
+      <!-- Al cambiar de mes el formulario se recrea con una fecha de ese mes -->
+      {#key periodo.mes}
+        {#if modo === 'gasto'}
+          <FormularioGasto {fechaInicial} onGuardar={anotarGasto} />
+        {:else if modo === 'ahorro'}
+          <FormularioAhorro {fechaInicial} onGuardar={anotarAhorro} />
+        {:else}
+          <FormularioIngreso {fechaInicial} onGuardar={anotarIngreso} />
+        {/if}
+      {/key}
+    </Tarjeta>
+  {/if}
 
   <!-- Últimos movimientos del mes -->
   <Tarjeta titulo={`Últimos movimientos de ${formatearMes(periodo.mes)}`}>
@@ -148,6 +202,29 @@
     margin: -0.25rem 0 1rem;
     color: var(--texto-secundario);
     font-size: 0.84rem;
+  }
+
+  /* Celular: 2 por 2 botones; el abierto queda marcado */
+  .desplegables {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .desplegar {
+    min-height: 3rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.7rem;
+    background: var(--tarjeta);
+    color: var(--texto);
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .desplegar[aria-expanded='true'] {
+    background: var(--texto);
+    color: var(--fondo);
   }
 
   @media (max-width: 420px) {

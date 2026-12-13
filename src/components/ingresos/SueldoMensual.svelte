@@ -1,10 +1,15 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { validarMonto } from '../../lib/validaciones.js'
   import { formatearMoneda } from '../../lib/formato.js'
   import { nombreMes, sumarMeses } from '../../lib/fechas.js'
   import { periodo } from '../../lib/periodo.svelte.js'
   import { sueldos } from '../../lib/sueldos.svelte.js'
   import Aviso from '../ui/Aviso.svelte'
   import Tarjeta from '../ui/Tarjeta.svelte'
+
+  // onGuardado (opcional): se llama después de guardar o eliminar el sueldo.
+  let { onGuardado } = $props()
 
   // El padre usa {#key periodo.mes} para recrear este componente al cambiar de mes,
   // por eso alcanza con leer el mes una sola vez.
@@ -26,14 +31,17 @@
 
   async function guardar(evento) {
     evento.preventDefault()
-    error = ''
+    error = validarMonto(monto)
+    if (error) return
+
     guardando = true
     try {
       await sueldos.establecer(mes, Number(monto))
       escrito = null
+      onGuardado?.()
     } catch (errorGuardado) {
       console.error('No se pudo guardar el sueldo:', errorGuardado)
-      error = errorGuardado.message || 'No se pudo guardar el sueldo.'
+      error = mensajeDeError(errorGuardado, 'No se pudo guardar el sueldo.')
     } finally {
       guardando = false
     }
@@ -48,7 +56,7 @@
       escrito = null
     } catch (errorEliminar) {
       console.error('No se pudo eliminar el sueldo:', errorEliminar)
-      error = errorEliminar.message || 'No se pudo eliminar el sueldo.'
+      error = mensajeDeError(errorEliminar, 'No se pudo eliminar el sueldo.')
     }
   }
 

@@ -1,8 +1,11 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { primerError, validarDescripcion, validarMes, validarMonto, validarTotalCuotas } from '../../lib/validaciones.js'
   import { categorias, colorCategoria } from '../../lib/categorias.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
   import { formatearMes, mesActual, mesDe } from '../../lib/fechas.js'
   import { formatearMoneda } from '../../lib/formato.js'
+  import { movil } from '../../lib/movil.svelte.js'
   import Aviso from '../ui/Aviso.svelte'
   import EtiquetaCategoria from '../ui/EtiquetaCategoria.svelte'
   import SelectorCategoria from '../ui/SelectorCategoria.svelte'
@@ -20,12 +23,22 @@
   let errorAccion = $state('')
   let campoDescripcion = $state()
 
+  // Celular: el formulario se muestra solo al tocar el botón.
+  let verFormulario = $state(false)
+
   // id de cada cuota que se paga este mes -> número de cuota que toca
   let numeroEsteMes = $derived(new Map(cuotas.delMes(hoy).map((c) => [c.id, c.numero])))
 
   async function enviar(event) {
     event.preventDefault()
-    error = ''
+    error = primerError(
+      validarDescripcion(descripcion),
+      validarMonto(monto),
+      validarMes(mesInicio),
+      validarTotalCuotas(totalCuotas),
+    )
+    if (error) return
+
     guardando = true
 
     try {
@@ -40,9 +53,10 @@
       monto = ''
       totalCuotas = null
       campoDescripcion?.focus()
+      verFormulario = false
     } catch (errorGuardado) {
       console.error('No se pudo guardar la cuota:', errorGuardado)
-      error = errorGuardado.message || 'No se pudo guardar la cuota.'
+      error = mensajeDeError(errorGuardado, 'No se pudo guardar la cuota.')
     } finally {
       guardando = false
     }
@@ -56,7 +70,7 @@
       await cuotas.eliminar(id)
     } catch (errorEliminar) {
       console.error('No se pudo eliminar la cuota:', errorEliminar)
-      errorAccion = errorEliminar.message || 'No se pudo eliminar la cuota.'
+      errorAccion = mensajeDeError(errorEliminar, 'No se pudo eliminar la cuota.')
     }
   }
 
@@ -68,12 +82,25 @@
       else await cuotas.pausar(cuota.id)
     } catch (errorPausa) {
       console.error('No se pudo cambiar el estado de la cuota:', errorPausa)
-      errorAccion = errorPausa.message || 'No se pudo cambiar el estado de la cuota.'
+      errorAccion = mensajeDeError(errorPausa, 'No se pudo cambiar el estado de la cuota.')
     }
   }
 </script>
 
-<Tarjeta titulo="Nueva cuota o servicio">
+<!-- Celular: primero solo el botón; el formulario se abre al tocarlo -->
+{#if movil.current}
+  <button
+    type="button"
+    class="desplegar"
+    aria-expanded={verFormulario}
+    onclick={() => (verFormulario = !verFormulario)}
+  >
+    Nueva cuota o servicio
+  </button>
+{/if}
+
+{#if !movil.current || verFormulario}
+<Tarjeta titulo={movil.current ? undefined : 'Nueva cuota o servicio'}>
   <form onsubmit={enviar}>
     <div class="fila-principal">
       <div class="campo descripcion">
@@ -147,6 +174,7 @@
     {/if}
   </form>
 </Tarjeta>
+{/if}
 
 {#snippet acciones(cuota, compacto)}
   <div class="botones">
@@ -230,7 +258,6 @@
             <th scope="col">Descripción</th>
             <th scope="col" class="centro">Categoría</th>
             <th scope="col">Desde</th>
-            <th scope="col" class="numero">Cuotas</th>
             <th scope="col" class="numero">Este mes</th>
             <th scope="col" class="numero">Monto</th>
             <th scope="col"><span class="solo-lectores">Acciones</span></th>
@@ -242,7 +269,6 @@
               <td class="nombre"><strong>{cuota.descripcion}</strong></td>
               <td class="centro"><EtiquetaCategoria categoria={cuota.categoria} /></td>
               <td>{formatearMes(mesDe(cuota.mes_inicio))}</td>
-              <td class="numero">{cuota.total_cuotas ?? 'Sin fin'}</td>
               <td class="numero">
                 {#if cuotas.estaPausada(cuota)}
                   <span class="estado">Desactivada</span>
@@ -314,6 +340,24 @@
     gap: 0.85rem;
   }
 
+  .desplegar {
+    width: fit-content;
+    min-height: 3rem;
+    padding-inline: 1.4rem;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.7rem;
+    background: var(--tarjeta);
+    color: var(--texto);
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .desplegar[aria-expanded='true'] {
+    background: var(--texto);
+    color: var(--fondo);
+  }
+
   .campo {
     display: grid;
     gap: 0.4rem;
@@ -374,6 +418,15 @@
   /* Cada fila lleva solo un fondo suave del color de su categoría */
   .tabla tbody tr {
     background: color-mix(in srgb, var(--fila) 9%, transparent);
+  }
+
+  /* Al pasar el mouse la fila se resalta con el color de su categoría */
+  .tabla tbody tr {
+    transition: background 120ms ease;
+  }
+
+  .tabla tbody tr:hover {
+    background: color-mix(in srgb, var(--fila) 24%, transparent);
   }
 
   .tabla th {
@@ -525,10 +578,16 @@
     color: var(--texto-secundario);
   }
 
-  /* Botones de solo ícono */
+  /* En el celular no hay mouse: la tarjeta se resalta mientras se toca */
+  .tarjeta-cuota:active {
+    background: color-mix(in srgb, var(--fila) 22%, var(--campo));
+  }
+
+  /* Botones de solo ícono (más grandes para tocarlos con el dedo) */
   .botones button.icono {
     display: grid;
-    width: 2.4rem;
+    width: 2.75rem;
+    min-height: 2.75rem;
     padding: 0;
     place-items: center;
   }
@@ -542,6 +601,10 @@
   }
 
   @media (max-width: 640px) {
+    .desplegar {
+      width: 100%;
+    }
+
     .contenedor {
       display: none;
     }

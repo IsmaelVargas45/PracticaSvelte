@@ -159,6 +159,12 @@
   /* Cada fila lleva solo un fondo suave del color de su tipo */
   tbody tr {
     background: color-mix(in srgb, var(--fila) 9%, transparent);
+    transition: background 120ms ease;
+  }
+
+  /* Al pasar el mouse la fila se resalta */
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--fila) 24%, transparent);
   }
 
   .descripcion {
@@ -302,10 +308,16 @@
     margin-left: auto;
   }
 
-  /* Botones de solo ícono */
+  /* En el celular no hay mouse: la tarjeta se resalta mientras se toca */
+  .tarjeta-movimiento:active {
+    background: color-mix(in srgb, var(--fila) 22%, var(--campo));
+  }
+
+  /* Botones de solo ícono (más grandes para tocarlos con el dedo) */
   button.icono {
     display: grid;
-    width: 2.4rem;
+    width: 2.75rem;
+    min-height: 2.75rem;
     padding: 0;
     place-items: center;
   }

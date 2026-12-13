@@ -1,4 +1,5 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
   import { onMount } from 'svelte'
   import { ahorros } from '../../lib/ahorros.svelte.js'
   import { cuotas } from '../../lib/cuotas.svelte.js'
@@ -53,7 +54,7 @@
       await sesion.cerrarSesion()
     } catch (error) {
       console.error('No se pudo cerrar la sesión:', error)
-      errorSesion = error.message || 'No se pudo cerrar la sesión.'
+      errorSesion = mensajeDeError(error, 'No se pudo cerrar la sesión.')
     }
   }
 </script>
@@ -81,7 +82,14 @@
     <div class="cuenta">
       <span class="avatar" aria-hidden="true">{inicial}</span>
       <BotonTema />
-      <button class="salir" type="button" onclick={salir}>Cerrar sesión</button>
+      <button class="salir" type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onclick={salir}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        <span class="texto-salir">Cerrar sesión</span>
+      </button>
     </div>
   </header>
 
@@ -192,8 +200,12 @@
   }
 
   .salir {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     min-height: 2.5rem;
     padding: 0.4rem 0.8rem;
+    white-space: nowrap;
     border: 1px solid transparent;
     border-radius: 0.55rem;
     background: transparent;
@@ -201,6 +213,10 @@
     font-size: 0.85rem;
     font-weight: 650;
     cursor: pointer;
+  }
+
+  .salir svg {
+    display: none;
   }
 
   .salir:hover {
@@ -272,43 +288,75 @@
     }
   }
 
-  /* Con cuatro pestañas, en pantallas angostas se achican para que entren */
-  @media (max-width: 520px) {
-    /* El saludo comparte fila con la cuenta: se achica todo un poco para que no se parta */
+  /* Celular: el encabezado y las pestañas ganan tamaño para acompañar a las tarjetas de abajo.
+     "Cerrar sesión" pasa a ser un ícono para que el saludo y el correo tengan lugar de sobra. */
+  @media (max-width: 640px) {
+    .tablero {
+      padding-top: 1.25rem;
+    }
+
     .superior {
-      gap: 0.75rem;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
     }
 
     .marca {
-      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
     }
 
     h1 {
-      font-size: 1.7rem;
+      font-size: 2.1rem;
+    }
+
+    .correo {
+      margin-top: 0.5rem;
+      font-size: 0.92rem;
     }
 
     .cuenta {
-      gap: 0.35rem;
+      gap: 0.45rem;
     }
 
     .avatar {
-      width: 2.2rem;
-      height: 2.2rem;
-      font-size: 1rem;
+      width: 2.75rem;
+      height: 2.75rem;
+      font-size: 1.15rem;
     }
 
     .salir {
-      padding-inline: 0.5rem;
-      font-size: 0.8rem;
+      justify-content: center;
+      width: 2.75rem;
+      min-height: 2.75rem;
+      padding: 0;
+      border-color: var(--borde);
+      background: var(--tarjeta);
+    }
+
+    .salir svg {
+      display: block;
+    }
+
+    .texto-salir {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
 
     .pestanas {
-      gap: 0.2rem;
+      gap: 0.25rem;
+      margin-bottom: 1.25rem;
+      padding: 0.35rem;
     }
 
     .pestanas button {
-      padding: 0.5rem 0.2rem;
-      font-size: 0.8rem;
+      min-height: 3.1rem;
+      padding: 0.5rem 0.1rem;
+      /* Crece con el ancho de la pantalla, pero "Movimientos" siempre entra completo */
+      font-size: clamp(0.78rem, 3.4vw, 0.92rem);
     }
   }
 </style>

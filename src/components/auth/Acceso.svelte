@@ -1,4 +1,6 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { MAX_NOMBRE, primerError, validarEmail, validarPassword } from '../../lib/validaciones.js'
   import { supabase } from '../../lib/supabase.js'
   import BotonTema from '../ui/BotonTema.svelte'
 
@@ -19,16 +21,25 @@
 
   async function enviar(event) {
     event.preventDefault()
-    error = ''
     mensaje = ''
+
+    const esRegistro = modo === 'registrar'
+    error = primerError(
+      esRegistro && nombre.trim() === '' ? 'Ingresá tu nombre.' : '',
+      esRegistro && nombre.trim().length > MAX_NOMBRE ? `El nombre puede tener hasta ${MAX_NOMBRE} caracteres.` : '',
+      validarEmail(email),
+      validarPassword(password, { esRegistro }),
+    )
+    if (error) return
+
     cargando = true
 
     try {
       const resultado =
         modo === 'ingresar'
-          ? await supabase.auth.signInWithPassword({ email, password })
+          ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
           : await supabase.auth.signUp({
-              email,
+              email: email.trim(),
               password,
               options: { data: { nombre: nombre.trim() } }
             })
@@ -40,7 +51,7 @@
       }
     } catch (errorAutenticacion) {
       console.error('No se pudo completar la autenticación:', errorAutenticacion)
-      error = errorAutenticacion.message || 'No se pudo completar la solicitud.'
+      error = mensajeDeError(errorAutenticacion, 'No se pudo completar la solicitud.')
     } finally {
       cargando = false
     }
@@ -133,6 +144,7 @@
   .acceso {
     display: grid;
     min-height: 100vh;
+    min-height: 100dvh; /* en el celular 100vh incluye la barra del navegador y sobra espacio */
     place-items: center;
     padding: 1.25rem;
   }
@@ -268,5 +280,46 @@
     color: var(--texto-secundario);
     font-size: 0.75rem;
     text-align: center;
+  }
+
+  /* Celular: la tarjeta sube y se compacta, sin el hueco enorme arriba y abajo */
+  @media (max-width: 640px) {
+    .acceso {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 0.75rem;
+      min-height: 0;
+      padding: 0.75rem 0 1.25rem;
+    }
+
+    /* El botón de tema deja de flotar sobre la tarjeta y queda arriba a la derecha */
+    .tema-flotante {
+      position: static;
+      align-self: flex-end;
+    }
+
+    .tarjeta-acceso {
+      width: 100%;
+      padding: 1.25rem;
+    }
+
+    .descripcion {
+      margin: 0.4rem 0 1.1rem;
+    }
+
+    form {
+      gap: 0.8rem;
+    }
+
+    .alternativa {
+      margin-top: 1rem;
+    }
+
+    .privacidad {
+      margin-top: 0.9rem;
+      padding-top: 0.8rem;
+    }
   }
 </style>

@@ -1,4 +1,6 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { primerError, validarDescripcion, validarFecha, validarMonto } from '../../lib/validaciones.js'
   import { tiposIngreso } from '../../lib/categorias.js'
   import Aviso from '../ui/Aviso.svelte'
 
@@ -17,7 +19,13 @@
 
   async function enviar(event) {
     event.preventDefault()
-    error = ''
+    error = primerError(
+      validarDescripcion(descripcion),
+      validarMonto(monto),
+      validarFecha(fecha),
+    )
+    if (error) return
+
     guardando = true
 
     try {
@@ -33,7 +41,7 @@
       campoDescripcion?.focus()
     } catch (errorGuardado) {
       console.error('No se pudo guardar el ingreso:', errorGuardado)
-      error = errorGuardado.message || 'No se pudo guardar el ingreso.'
+      error = mensajeDeError(errorGuardado, 'No se pudo guardar el ingreso.')
     } finally {
       guardando = false
     }

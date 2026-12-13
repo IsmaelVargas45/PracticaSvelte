@@ -1,4 +1,6 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { primerError, validarDescripcion, validarFecha, validarMonto } from '../../lib/validaciones.js'
   import Aviso from '../ui/Aviso.svelte'
 
   // fechaInicial: la fecha con la que arranca el formulario (por defecto, hoy).
@@ -15,7 +17,13 @@
 
   async function enviar(event) {
     event.preventDefault()
-    error = ''
+    error = primerError(
+      validarDescripcion(descripcion),
+      validarMonto(monto),
+      validarFecha(fecha),
+    )
+    if (error) return
+
     guardando = true
 
     try {
@@ -30,7 +38,7 @@
       campoDescripcion?.focus()
     } catch (errorGuardado) {
       console.error('No se pudo guardar el ahorro:', errorGuardado)
-      error = errorGuardado.message || 'No se pudo guardar el ahorro.'
+      error = mensajeDeError(errorGuardado, 'No se pudo guardar el ahorro.')
     } finally {
       guardando = false
     }

@@ -1,19 +1,33 @@
 <script>
-  // Solo se registran las piezas necesarias para barras agrupadas.
+  // Solo se registran las piezas necesarias para los gráficos de líneas y de barras.
   import { untrack } from 'svelte'
   import {
     BarController,
     BarElement,
     CategoryScale,
     Chart,
+    Filler,
     LinearScale,
+    LineController,
+    LineElement,
+    PointElement,
     Tooltip,
   } from 'chart.js'
   import { mesActual } from '../../lib/fechas.js'
   import { formatearMoneda } from '../../lib/formato.js'
   import { tema } from '../../lib/tema.svelte.js'
 
-  Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip)
+  Chart.register(
+    LineController,
+    LineElement,
+    PointElement,
+    Filler,
+    BarController,
+    BarElement,
+    CategoryScale,
+    LinearScale,
+    Tooltip,
+  )
 
   // datos: [{ mes: 'AAAA-MM', ingresos, egresos, ahorros }] x 12 (totalesDelAnio de periodo).
   let { datos } = $props()
@@ -31,6 +45,30 @@
 
   let visibles = $state({ ingresos: true, egresos: true, ahorros: true })
   let grafico = null
+
+  // Tipo de gráfica que eligió la persona: 'lineas' o 'barras'. Se recuerda entre visitas.
+  const tipos = [
+    { clave: 'lineas', etiqueta: 'Líneas' },
+    { clave: 'barras', etiqueta: 'Barras' },
+  ]
+
+  function tipoGuardado() {
+    try {
+      const guardado = localStorage.getItem('graficaAnual')
+      return guardado === 'barras' ? 'barras' : 'lineas'
+    } catch {
+      return 'lineas'
+    }
+  }
+
+  let tipo = $state(tipoGuardado())
+
+  function elegirTipo(clave) {
+    tipo = clave
+    try {
+      localStorage.setItem('graficaAnual', clave)
+    } catch {}
+  }
 
   let hayDatos = $derived(datos.some((d) => d.ingresos || d.egresos || d.ahorros))
   let totales = $derived({
@@ -70,13 +108,13 @@
     return `rgba(${r}, ${g}, ${b}, ${alfa})`
   }
 
-  // Cada barra se va aclarando hacia abajo.
+  // El área bajo cada línea se va aclarando hacia abajo.
   function degradado(chart, base) {
     const { ctx, chartArea } = chart
-    if (!chartArea) return base
+    if (!chartArea) return conAlfa(base, 0.1)
     const relleno = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
-    relleno.addColorStop(0, base)
-    relleno.addColorStop(1, conAlfa(base, 0.55))
+    relleno.addColorStop(0, conAlfa(base, 0.22))
+    relleno.addColorStop(1, conAlfa(base, 0))
     return relleno
   }
 
@@ -99,6 +137,9 @@
     const colores = { ingresos: acento, egresos: color('--error'), ahorros: color('--ahorro') }
 
     // Mes de hoy dentro del año que se está viendo (-1 si es otro año).
+    // Al leer `tipo` acá, cambiar de líneas a barras vuelve a crear el gráfico.
+    const esBarras = tipo === 'barras'
+
     const indiceActual = datos.findIndex((d) => d.mes === mesActual())
     const ocultos = untrack(() => ({ ...visibles }))
 
@@ -125,32 +166,57 @@
     }
 
     grafico = new Chart(canvas, {
-      type: 'bar',
+      type: esBarras ? 'bar' : 'line',
       plugins: [franjas],
       data: {
         labels: datos.map((d) => mesCorto(d.mes)),
-        datasets: series.map((serie) => ({
-          label: serie.etiqueta,
-          data: datos.map((d) => d[serie.clave]),
-          hidden: !ocultos[serie.clave],
-          backgroundColor: (contexto) => degradado(contexto.chart, colores[serie.clave]),
-          hoverBackgroundColor: colores[serie.clave],
-          borderRadius: { topLeft: 7, topRight: 7, bottomLeft: 0, bottomRight: 0 },
-          borderSkipped: 'bottom',
-        })),
+        datasets: series.map((serie) => {
+          const base = {
+            label: serie.etiqueta,
+            data: datos.map((d) => d[serie.clave]),
+            hidden: !ocultos[serie.clave],
+            borderColor: colores[serie.clave],
+          }
+
+          if (esBarras) {
+            return {
+              ...base,
+              backgroundColor: conAlfa(colores[serie.clave], 0.85),
+              hoverBackgroundColor: colores[serie.clave],
+              borderWidth: 0,
+              borderRadius: 5,
+              borderSkipped: false,
+              categoryPercentage: 0.82,
+              barPercentage: 0.92,
+              maxBarThickness: 22,
+            }
+          }
+
+          return {
+            ...base,
+            backgroundColor: (contexto) => degradado(contexto.chart, colores[serie.clave]),
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: colores[serie.clave],
+            pointBorderColor: color('--tarjeta'),
+            pointBorderWidth: 2,
+          }
+        }),
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 600, easing: 'easeOutQuart' },
         interaction: { mode: 'index', intersect: false },
-        categoryPercentage: 0.78,
-        barPercentage: 0.92,
-        datasets: { bar: { maxBarThickness: 20 } },
         font: { family: familia },
         layout: { padding: { top: 8, right: 4 } },
         scales: {
           x: {
+            // Con offset los puntos quedan en el centro de cada mes, igual que la franja de fondo
+            offset: true,
             grid: { display: false },
             border: { display: false },
             ticks: {
@@ -196,7 +262,7 @@
             callbacks: {
               title: (items) => mesLargo(datos[items[0].dataIndex].mes),
               label: (item) => ` ${item.dataset.label}:  ${formatearMoneda(item.parsed.y)}`,
-              labelPointStyle: () => ({ pointStyle: 'rectRounded', rotation: 0 }),
+              labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 }),
               // Misma cuenta que "Te quedan" en el Resumen del mes.
               footer: (items) => {
                 const d = datos[items[0].dataIndex]
@@ -228,10 +294,32 @@
   <p class="vacio">Todavía no hay movimientos en este año para graficar.</p>
 {:else}
   <!-- En pantallas angostas la gráfica mantiene un ancho mínimo y se desliza hacia los costados -->
+  <div class="tipos" role="group" aria-label="Tipo de gráfica">
+    {#each tipos as opcion (opcion.clave)}
+      <button
+        type="button"
+        class="tipo"
+        class:activo={tipo === opcion.clave}
+        aria-pressed={tipo === opcion.clave}
+        onclick={() => elegirTipo(opcion.clave)}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {#if opcion.clave === 'lineas'}
+            <path d="M3 17l5-6 4 3 8-9" />
+          {:else}
+            <path d="M6 20v-8M12 20V5M18 20v-5" />
+          {/if}
+        </svg>
+        {opcion.etiqueta}
+      </button>
+    {/each}
+  </div>
+
   <p class="pista">Deslizá hacia los costados para ver todos los meses.</p>
   <div class="desplazable">
-    <div class="lienzo">
-      <canvas aria-label="Ingresos, gastos y ahorro de cada mes del año" {@attach graficar}></canvas>
+    <div class="lienzo" class:barras={tipo === 'barras'}>
+      <canvas aria-label={`Evolución mensual de ingresos, gastos y ahorro durante el año, en ${tipo === 'barras' ? 'barras' : 'líneas'}`} {@attach graficar}></canvas>
     </div>
   </div>
 
@@ -265,6 +353,48 @@
     position: relative;
     min-width: 30rem;
     height: 21rem;
+  }
+
+  /* Las barras necesitan un poco más de ancho para no quedar apretadas */
+  .lienzo.barras {
+    min-width: 38rem;
+  }
+
+  /* Selector entre gráfica de líneas y de barras */
+  .tipos {
+    display: flex;
+    width: fit-content;
+    margin: 0 0 0.9rem auto;
+    padding: 0.2rem;
+    gap: 0.2rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.7rem;
+    background: var(--campo);
+  }
+
+  .tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.2rem;
+    padding: 0.3rem 0.8rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--texto-secundario);
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+
+  .tipo:hover:not(.activo) {
+    color: var(--texto);
+  }
+
+  .tipo.activo {
+    background: var(--naranja);
+    color: var(--sobre-acento);
   }
 
   /* Solo hace falta en pantallas donde la gráfica no entra completa */
@@ -370,10 +500,20 @@
     .lienzo {
       height: 18rem;
     }
+
+    .tipos {
+      width: 100%;
+    }
+
+    .tipo {
+      flex: 1;
+      justify-content: center;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .total {
+    .total,
+    .tipo {
       transition: none;
     }
 

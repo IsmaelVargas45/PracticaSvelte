@@ -198,6 +198,33 @@
     font-size: 0.86rem;
   }
 
+  /* Celular: dona más chica y leyenda más apretada */
+  @media (max-width: 640px) {
+    .grafica {
+      gap: 0.5rem 1.5rem;
+    }
+
+    .dona {
+      width: min(100%, 9.5rem);
+    }
+
+    .centro strong {
+      font-size: 0.95rem;
+    }
+
+    .etiqueta {
+      font-size: 0.6rem;
+    }
+
+    .leyenda {
+      gap: 0.05rem;
+    }
+
+    li {
+      padding-block: 0.3rem;
+    }
+  }
+
   @media (max-width: 420px) {
     li {
       gap: 0.5rem;

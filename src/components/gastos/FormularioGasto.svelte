@@ -1,4 +1,6 @@
 <script>
+  import { mensajeDeError } from '../../lib/errores.js'
+  import { primerError, validarDescripcion, validarFecha, validarMonto } from '../../lib/validaciones.js'
   import { categorias } from '../../lib/categorias.js'
   import Aviso from '../ui/Aviso.svelte'
   import SelectorCategoria from '../ui/SelectorCategoria.svelte'
@@ -22,7 +24,13 @@
 
   async function enviar(event) {
     event.preventDefault()
-    error = ''
+    error = primerError(
+      validarDescripcion(descripcion),
+      validarMonto(monto),
+      validarFecha(fecha),
+    )
+    if (error) return
+
     guardando = true
 
     try {
@@ -40,7 +48,7 @@
       }
     } catch (errorGuardado) {
       console.error('No se pudo guardar el gasto:', errorGuardado)
-      error = errorGuardado.message || 'No se pudo guardar el gasto.'
+      error = mensajeDeError(errorGuardado, 'No se pudo guardar el gasto.')
     } finally {
       guardando = false
     }
