@@ -30,21 +30,6 @@
     }[detalleAbierto]
     return `${base} · ${nombreMes(periodo.mes)}`
   })
-
-  // "1 gasto y 3 cuotas", "2 gastos y 1 cuota"
-  let detalleGastos = $derived.by(() => {
-    const gastosDelMes = periodo.gastosDelMes.length
-    const cuotasDelMes = periodo.cuotasDelMes.length
-    return `${gastosDelMes} ${gastosDelMes === 1 ? 'gasto' : 'gastos'} y ${cuotasDelMes} ${cuotasDelMes === 1 ? 'cuota' : 'cuotas'}`
-  })
-
-  let detalleIngresos = $derived(
-    periodo.sueldoDelMes === 0
-      ? 'Falta cargar el sueldo de este mes'
-      : periodo.totalExtras > 0
-        ? `Incluye ${formatearMoneda(periodo.totalExtras)} de extras`
-        : 'Solo sueldo mensual',
-  )
 </script>
 
 {#if gastos.cargando || cuotas.cargando || sueldos.cargando || ingresos.cargando || ahorros.cargando}
@@ -69,23 +54,18 @@
       titulo={`Ingresos de ${mes}`}
       color="var(--naranja)"
       valor={formatearMoneda(periodo.totalIngresos)}
-      detalle={detalleIngresos}
       onDetalle={() => (detalleAbierto = 'ingresos')}
     />
     <Indicador
       titulo={`Gastos de ${mes}`}
       color="var(--error)"
       valor={formatearMoneda(periodo.totalEgresos)}
-      detalle={detalleGastos}
       onDetalle={() => (detalleAbierto = 'gastos')}
     />
     <Indicador
       titulo={`Ahorros de ${mes}`}
       color="var(--ahorro)"
       valor={formatearMoneda(periodo.totalAhorro)}
-      detalle={periodo.ahorrosDelMes.length === 0
-        ? 'Sin ahorros este mes'
-        : `${periodo.ahorrosDelMes.length} ${periodo.ahorrosDelMes.length === 1 ? 'aporte' : 'aportes'}`}
       onDetalle={() => (detalleAbierto = 'ahorros')}
     />
     <Indicador
@@ -93,7 +73,11 @@
       color={sobrepasado ? 'var(--error)' : 'var(--naranja)'}
       valor={formatearMoneda(Math.abs(periodo.disponible))}
       tono={sobrepasado ? 'negativo' : 'positivo'}
-      detalle={periodo.totalIngresos === 0 ? 'Todavía no hay ingresos' : ''}
+      detalle={periodo.saldoInicial > 0
+        ? `Incluye ${formatearMoneda(periodo.saldoInicial)} del mes anterior`
+        : periodo.totalIngresos === 0
+          ? 'Todavía no hay ingresos'
+          : ''}
       onDetalle={() => (detalleAbierto = 'disponible')}
     />
   </section>

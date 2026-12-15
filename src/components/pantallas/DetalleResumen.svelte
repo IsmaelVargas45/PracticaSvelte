@@ -122,6 +122,9 @@
   {/if}
 {:else}
   <dl class="resumen">
+    {#if periodo.saldoInicial > 0}
+      {@render fila('Saldo del mes anterior', `+ ${formatearMoneda(periodo.saldoInicial)}`)}
+    {/if}
     {@render fila('Ingresos', `+ ${formatearMoneda(periodo.totalIngresos)}`)}
     {@render fila('Gastos', `− ${formatearMoneda(periodo.totalEgresos)}`)}
     {@render fila('Ahorros', `− ${formatearMoneda(periodo.totalAhorro)}`)}
@@ -137,7 +140,7 @@
       Gastaste el {porcentaje(periodo.totalEgresos, periodo.totalIngresos)}% de tus ingresos y
       ahorraste el {porcentaje(periodo.totalAhorro, periodo.totalIngresos)}%.
       {#if sobrepasado}
-        Entre gastos y ahorros superaste tus ingresos de este mes.
+        Entre gastos y ahorros superaste lo que tenías disponible este mes.
       {/if}
     </p>
   {:else}

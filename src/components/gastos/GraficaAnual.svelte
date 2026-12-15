@@ -184,11 +184,13 @@
               backgroundColor: conAlfa(colores[serie.clave], 0.85),
               hoverBackgroundColor: colores[serie.clave],
               borderWidth: 0,
-              borderRadius: 5,
+              borderRadius: serie.clave === 'ahorros' || serie.clave === 'ingresos' ? 5 : 0,
               borderSkipped: false,
               categoryPercentage: 0.82,
               barPercentage: 0.92,
               maxBarThickness: 22,
+              // Dos columnas por mes: ingresos solos y, al lado, gastos + ahorro apilados
+              stack: serie.clave === 'ingresos' ? 'ingresos' : 'salidas',
             }
           }
 
@@ -217,6 +219,7 @@
           x: {
             // Con offset los puntos quedan en el centro de cada mes, igual que la franja de fondo
             offset: true,
+            stacked: esBarras,
             grid: { display: false },
             border: { display: false },
             ticks: {
@@ -227,6 +230,7 @@
           },
           y: {
             beginAtZero: true,
+            stacked: esBarras,
             border: { display: false },
             grid: { color: conAlfa(textoSecundario, 0.18), tickBorderDash: [3, 4], borderDash: [3, 4] },
             ticks: {
@@ -263,10 +267,10 @@
               title: (items) => mesLargo(datos[items[0].dataIndex].mes),
               label: (item) => ` ${item.dataset.label}:  ${formatearMoneda(item.parsed.y)}`,
               labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 }),
-              // Misma cuenta que "Te quedan" en el Resumen del mes.
+              // Misma cuenta que "Te quedan" en el Resumen del mes (incluye el saldo que viene de antes).
               footer: (items) => {
                 const d = datos[items[0].dataIndex]
-                const queda = d.ingresos - d.egresos - d.ahorros
+                const queda = (d.saldoInicial ?? 0) + d.ingresos - d.egresos - d.ahorros
                 return `${queda < 0 ? 'Te pasaste por' : 'Te quedan'}  ${formatearMoneda(Math.abs(queda))}`
               },
             },
